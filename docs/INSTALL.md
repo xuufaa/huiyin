@@ -2,7 +2,7 @@
 
 ## 支持范围
 
-回音目前支持 Ubuntu/Debian、systemd 247+、Linux amd64/arm64。生产部署需要：
+惠音（Huiyin）目前支持 Ubuntu/Debian、systemd 247+、Linux amd64/arm64。生产部署需要：
 
 - 指向服务器公网地址的域名。
 - Cloudflare Turnstile Site Key 和 Secret Key。

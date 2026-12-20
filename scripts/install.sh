@@ -206,7 +206,7 @@ else
     umask 077
     {
       printf 'HUIYIN_CHANNELS=default=默认\n'
-      printf 'HUIYIN_BRAND=回音\n'
+      printf 'HUIYIN_BRAND=惠音\n'
       printf 'TRUSTED_PROXY_CIDRS=127.0.0.1/32\n'
       printf 'TURNSTILE_SITE_KEY=%s\n' "$site_key"
       printf 'TURNSTILE_HOSTNAME=%s\n' "$hostname"

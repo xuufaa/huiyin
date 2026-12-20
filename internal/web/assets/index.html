@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-brand-name="{{.BrandName}}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,7 +20,6 @@
         <button type="button" data-lang="en" aria-pressed="false">EN</button>
       </nav>
       <header class="intro">
-        <p class="eyebrow">{{.BrandName}}</p>
         <h1 data-i18n="introTitle">给我们留一封私密留言</h1>
         <p data-i18n="introDescription">提交后请保存留言编号和查询凭证。凭证只展示一次，遗失后无法通过编号找回。</p>
       </header>
@@ -124,6 +123,7 @@
 
       <footer>
         <p data-i18n="footerNote">本服务使用 Cloudflare Turnstile 防止滥用。访问本网站即表示留言内容将由本站保存并由管理员处理。</p>
+        <p class="hosting-link"><a href="https://github.com/xuufaa/huiyin" target="_blank" rel="noopener noreferrer" data-i18n="hostedBy">托管于惠音</a></p>
       </footer>
     </main>
   </body>

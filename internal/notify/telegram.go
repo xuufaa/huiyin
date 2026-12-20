@@ -217,7 +217,7 @@ func FormatNotification(item OutboxItem) string {
 	if item.ReplyRequested {
 		reply = "是"
 	}
-	header := "回音：访客留言"
+	header := "惠音：访客留言"
 	return strings.Join([]string{
 		header,
 		"编号：" + safeTelegramText(item.ConversationID),

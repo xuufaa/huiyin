@@ -342,6 +342,21 @@ footer {
   font-size: 0.8rem;
 }
 
+footer .hosting-link {
+  margin: 8px 0 0;
+  text-align: center;
+}
+
+footer .hosting-link a {
+  color: #526078;
+  text-decoration: none;
+}
+
+footer .hosting-link a:hover {
+  color: #244b9a;
+  text-decoration: underline;
+}
+
 @media print {
   @page {
     margin: 18mm;

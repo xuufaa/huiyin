@@ -43,7 +43,7 @@ func testHandler(t *testing.T, verifier turnstile.Verifier, limit int) (http.Han
 		t.Fatal(err)
 	}
 	cfg := config.Config{
-		BrandName:             "回音测试",
+		BrandName:             "惠音测试",
 		TurnstileSiteKey:      "public-site-key",
 		TurnstileSecret:       "server-secret-at-least-16",
 		TelegramBotToken:      "private-bot-token",
@@ -317,7 +317,7 @@ func TestVisitorPageEmbedsSiteKeyAndServesStaticAssets(t *testing.T) {
 	if !bytes.Contains(response.Body.Bytes(), []byte("public-site-key")) {
 		t.Fatal("visitor page does not include the public Turnstile site key")
 	}
-	if !bytes.Contains(response.Body.Bytes(), []byte("回音测试")) {
+	if !bytes.Contains(response.Body.Bytes(), []byte("惠音测试")) {
 		t.Fatal("visitor page does not include the configured brand")
 	}
 	if bytes.Contains(response.Body.Bytes(), []byte("server-secret-at-least-16")) || bytes.Contains(response.Body.Bytes(), []byte("private-bot-token")) {

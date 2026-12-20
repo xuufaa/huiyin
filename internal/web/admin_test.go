@@ -35,7 +35,7 @@ func testAdminHandler(t *testing.T) (http.Handler, *store.Store, string) {
 		t.Fatal(err)
 	}
 	cfg := config.Config{
-		BrandName:             "回音测试",
+		BrandName:             "惠音测试",
 		TurnstileSiteKey:      "public-site-key",
 		TurnstileSecret:       "server-secret-at-least-16",
 		TurnstileHostname:     "huiyin.example",

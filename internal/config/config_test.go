@@ -42,6 +42,21 @@ func TestParsePrefixes(t *testing.T) {
 	}
 }
 
+func TestNormalizeBrandName(t *testing.T) {
+	for _, test := range []struct {
+		input string
+		want  string
+	}{
+		{input: "惠音", want: "惠音"},
+		{input: "回音", want: "惠音"},
+		{input: "Custom", want: "Custom"},
+	} {
+		if got := normalizeBrandName(test.input); got != test.want {
+			t.Errorf("normalizeBrandName(%q) = %q, want %q", test.input, got, test.want)
+		}
+	}
+}
+
 func TestServeRequiresTurnstileHostname(t *testing.T) {
 	cfg := Config{
 		ListenAddr:            "127.0.0.1:8080",

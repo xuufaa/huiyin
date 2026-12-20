@@ -1,4 +1,4 @@
-# 回音（Huiyin）项目调研
+# 惠音（Huiyin）项目调研
 
 > 调研日期：2026-12-20（UTC+8）
 >
@@ -6,7 +6,7 @@
 
 ## 1. 项目目标与已确定约束
 
-回音面向个人网站、工作室与小微企业，提供非公开、双向、多轮留言和轻量咨询/售后处理能力。它不是公开留言板、论坛或要求访客注册的客服 SaaS。既定方向是 Go 单二进制、SQLite、原生 HTML/CSS/JavaScript、Turnstile 服务端校验及 Telegram 管理；V1 以普通 Linux VPS、自助部署、数据易备份为目标。
+惠音面向个人网站、工作室与小微企业，提供非公开、双向、多轮留言和轻量咨询/售后处理能力。它不是公开留言板、论坛或要求访客注册的客服 SaaS。既定方向是 Go 单二进制、SQLite、原生 HTML/CSS/JavaScript、Turnstile 服务端校验及 Telegram 管理；V1 以普通 Linux VPS、自助部署、数据易备份为目标。
 
 以下要求来自项目需求，作为调研基线，不是本报告新作的决定：
 
@@ -20,14 +20,14 @@
 
 - 使用 GitHub 仓库搜索覆盖关键词：`private guestbook`、`guestbook`、`telegram bot go`、`ticket system`、`lightweight ticket system sqlite go`、`go sqlite web turnstile` 与 `turnstile`。
 - 对候选仓库使用 GitHub API 核验最近推送、归档状态、许可证 SPDX 标识和官方仓库地址；对源码和文档的结论以仓库 README、`go.mod`、LICENSE 和官方协议文档为依据。
-- 只纳入与回音至少有一个关键相似点、且能核验许可证或接口边界的项目。纯 Kubernetes 示例、演示留言簿、无许可证的旧仓库、纯命令行票务系统、外部验证码绕过项目或仅提供批量求解的项目不作为实现候选。
+- 只纳入与惠音至少有一个关键相似点、且能核验许可证或接口边界的项目。纯 Kubernetes 示例、演示留言簿、无许可证的旧仓库、纯命令行票务系统、外部验证码绕过项目或仅提供批量求解的项目不作为实现候选。
 - 本报告不把搜索结果数量、Star 数、下载量或维护状态视为安全审计结论；缺少源码审计、许可证传递依赖检查或部署测试时，风险仍应另行评估。
 
 ## 2. 调研结论
 
-本次核验的项目均只能作为局部参考，没有一个可以直接替代回音的完整方案。最贴近领域的是 Remark42 的线程、通知和数据导出思路；Go Telegram Bot 可作为 Bot API 客户端候选；Memos 可用于观察 Go + SQLite（`modernc.org/sqlite`）项目的单机部署和数据目录做法。Mailform 展示的是表单转邮件，而不是持久化双向会话。FreeScout 的工单/会话工作流较成熟，但技术栈和部署规模不匹配。TicketD 的定位贴近，但维护历史太短且 SQLite 驱动依赖 CGO，当前证据不足以认定为成熟基础。现有 Go Turnstile 小库代码简单但多年没有代码推送，且实现有明显工程边界，不建议未经审查直接依赖。
+本次核验的项目均只能作为局部参考，没有一个可以直接替代惠音的完整方案。最贴近领域的是 Remark42 的线程、通知和数据导出思路；Go Telegram Bot 可作为 Bot API 客户端候选；Memos 可用于观察 Go + SQLite（`modernc.org/sqlite`）项目的单机部署和数据目录做法。Mailform 展示的是表单转邮件，而不是持久化双向会话。FreeScout 的工单/会话工作流较成熟，但技术栈和部署规模不匹配。TicketD 的定位贴近，但维护历史太短且 SQLite 驱动依赖 CGO，当前证据不足以认定为成熟基础。现有 Go Turnstile 小库代码简单但多年没有代码推送，且实现有明显工程边界，不建议未经审查直接依赖。
 
-在当前候选中，没有核验到一个同时满足“成熟、私密双向留言、Go 单二进制、SQLite、访客凭证查询、Telegram 管理”的项目。推荐借鉴成熟项目的局部交互和运维经验，回音自身的数据模型与访问控制仍需阶段二设计。
+在当前候选中，没有核验到一个同时满足“成熟、私密双向留言、Go 单二进制、SQLite、访客凭证查询、Telegram 管理”的项目。推荐借鉴成熟项目的局部交互和运维经验，惠音自身的数据模型与访问控制仍需阶段二设计。
 
 ## 3. 候选项目比较
 
@@ -37,15 +37,15 @@
 |---|---|---|---|
 | **Private Guestbook — [Remark42](https://github.com/umputun/remark42)** | 非公开留言箱的邻近参照，而非严格意义的私密工单。自托管、轻量评论引擎，支持嵌套讨论、匿名/登录、管理员审核、Telegram/邮件通知、JSON 导出和单数据文件；仓库非归档，最近推送 2026-12-18。许可证：MIT，见 [LICENSE](https://github.com/umputun/remark42/blob/master/LICENSE)。 | 可参考回复串呈现、管理员审核/删除、回复通知和导出的用户体验。 | 评论系统围绕文章/公开讨论设计，不能视为凭编号和秘密凭证保护的双向私信；不要照搬用户体系、开放评论能力或假定数据文件具备加密/凭证哈希保护。 |
 | **Contact Form — [Mailform](https://github.com/Feuerhamster/mailform)** | 自托管表单到邮件服务，使用 Express/TypeScript/Nodemailer；支持按 target 配置 SMTP、Origin/CORS 限制、速率限制、可选 API key 和 reCAPTCHA/hCaptcha。README 还记录了 JSON 请求与附件相关的问题及重写计划；非归档，最近推送 2026-02-07。许可证：Apache-2.0，见 [license.txt](https://github.com/Feuerhamster/mailform/blob/master/license.txt)。 | 可参考 target 级来源域限制、节流配置和服务端验证码的配置边界。 | 其主流程是发邮件，README 未描述持久化会话、访客凭证查询或 Telegram 闭环；验证码提供者不是 Turnstile。配置中的 SMTP/验证码密钥也不能转化为仓库硬编码密钥。 |
-| **Telegram Bot Go — [go-telegram/bot](https://github.com/go-telegram/bot)** | Go Telegram Bot API 框架；README 说明零依赖，提供 `Start`、Webhook handler、`StartWebhook` 和 `WithWebhookSecretToken`。非归档，最近推送 2026-12-14。许可证：MIT，见 [LICENSE](https://github.com/go-telegram/bot/blob/main/LICENSE)。 | 可作为 Bot API 客户端候选，复用其更新处理、Webhook/长轮询接口和 Secret Token 配置能力；实际集成仍需自行做管理员白名单、消息与会话绑定、错误重试及脱敏。 | 框架不会替回音保证 SQLite 事务、权限规则或可靠通知；不能把 Telegram 消息当数据库，也不能把查询凭证发到聊天中。Telegram 文本长度/格式与 API 发送限制需在实现阶段验证。 |
+| **Telegram Bot Go — [go-telegram/bot](https://github.com/go-telegram/bot)** | Go Telegram Bot API 框架；README 说明零依赖，提供 `Start`、Webhook handler、`StartWebhook` 和 `WithWebhookSecretToken`。非归档，最近推送 2026-12-14。许可证：MIT，见 [LICENSE](https://github.com/go-telegram/bot/blob/main/LICENSE)。 | 可作为 Bot API 客户端候选，复用其更新处理、Webhook/长轮询接口和 Secret Token 配置能力；实际集成仍需自行做管理员白名单、消息与会话绑定、错误重试及脱敏。 | 框架不会替惠音保证 SQLite 事务、权限规则或可靠通知；不能把 Telegram 消息当数据库，也不能把查询凭证发到聊天中。Telegram 文本长度/格式与 API 发送限制需在实现阶段验证。 |
 | **Go SQLite Web — [Memos](https://github.com/usememos/memos)** | Go 自托管笔记 Web 应用，支持私有/分享/公开内容；README 提供 Docker 与单目录备份方式。`go.mod` 明确列出 `modernc.org/sqlite`；非归档，最近推送 2026-12-19。许可证：MIT，见 [LICENSE](https://github.com/usememos/memos/blob/main/LICENSE)。 | 可参考 Go + SQLite 的目录/备份说明、单机部署，以及明确区分私有与分享内容的产品表达。 | 笔记和分享权限模型不是双向留言/工单权限模型。不能因其使用 SQLite 就假定事务、迁移、并发、备份锁定和恢复流程可直接复用；应单独验证本项目的 WAL 备份一致性。 |
 | **Lightweight Ticket System — [TicketD](https://github.com/kubenest-cloud/ticketd)** | 自称 Go、单二进制、SQLite 的表单/工单系统，README 描述管理员 UI、表单类型和状态管理；`go.mod` 使用 `github.com/mattn/go-sqlite3`（CGO）。仓库非归档，最近推送 2026-01-11；仓库创建于 2026-01-09，维护历史很短，不能据此称为成熟项目。许可证：MIT，见 [LICENSE](https://github.com/kubenest-cloud/ticketd/blob/main/LICENSE)。 | 作为领域词汇和小型管理 UI 的早期参照，可观察其表单与状态边界。 | 尚无足够维护/使用证据，不推荐作为生产基础；CGO 与“优先无 CGO”目标不符。README 提供 `TICKETD_DISABLE_AUTH` 选项，不能照搬其默认配置为上线安全结论；未核验到 12 位凭证、Turnstile、Telegram 或多轮私密访客会话能力。 |
-| **成熟工单对照 — [FreeScout](https://github.com/freescout-help-desk/freescout)** | 成熟的自托管共享收件箱/帮助台，README 描述会话、内部备注、状态、分配、搜索和多渠道；但它是 PHP/Laravel，依赖 MySQL/PostgreSQL 等，不符合 Go + SQLite 单二进制。非归档，最近推送 2026-12-20。许可证：GNU AGPL-3.0，见 [LICENSE](https://github.com/freescout-help-desk/freescout/blob/dist/LICENSE)。 | 可参考“会话为中心”的处理流程、内部处理记录、状态与分配概念。 | 规模、部署依赖和产品面明显超出回音 V1；AGPL-3.0 有网络服务相关义务，未完成法律评估前不复制或引入其代码。 |
+| **成熟工单对照 — [FreeScout](https://github.com/freescout-help-desk/freescout)** | 成熟的自托管共享收件箱/帮助台，README 描述会话、内部备注、状态、分配、搜索和多渠道；但它是 PHP/Laravel，依赖 MySQL/PostgreSQL 等，不符合 Go + SQLite 单二进制。非归档，最近推送 2026-12-20。许可证：GNU AGPL-3.0，见 [LICENSE](https://github.com/freescout-help-desk/freescout/blob/dist/LICENSE)。 | 可参考“会话为中心”的处理流程、内部处理记录、状态与分配概念。 | 规模、部署依赖和产品面明显超出惠音 V1；AGPL-3.0 有网络服务相关义务，未完成法律评估前不复制或引入其代码。 |
 | **Turnstile Go — [meyskens/go-turnstile](https://github.com/meyskens/go-turnstile)** | Go Siteverify 客户端，代码通过 `POST` 校验 token，并可传 `remoteip`。许可证：MIT，见 [LICENSE](https://github.com/meyskens/go-turnstile/blob/main/LICENSE)。仓库非归档，但代码最近推送为 2023-06-22；维护活跃度不足。 | 可快速理解 Siteverify 请求/响应字段。 | 当前实现没有配置 HTTP 超时、没有关闭响应体、没有检查 HTTP 状态码或限制响应体读取；没有把 `idempotency_key` 暴露为参数。不要未经修补和审查直接依赖。优先以 Cloudflare 官方协议和 Go `net/http` 写窄小客户端。 |
 
 ### Turnstile 官方约束
 
-[Cloudflare 服务端校验文档](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)明确要求服务端调用 Siteverify，前端 Widget 单独使用不能完成保护。标准端点为 `POST https://challenges.cloudflare.com/turnstile/v0/siteverify`；token 有效期为 300 秒且设计为单次使用，支持可选 `remoteip` 和 `idempotency_key`。回音应在服务端校验成功后才接受提交，并处理无效、过期、重复 token、网络超时及 Cloudflare 不可用等失败路径；不得仅凭前端结果通过验证。
+[Cloudflare 服务端校验文档](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)明确要求服务端调用 Siteverify，前端 Widget 单独使用不能完成保护。标准端点为 `POST https://challenges.cloudflare.com/turnstile/v0/siteverify`；token 有效期为 300 秒且设计为单次使用，支持可选 `remoteip` 和 `idempotency_key`。惠音应在服务端校验成功后才接受提交，并处理无效、过期、重复 token、网络超时及 Cloudflare 不可用等失败路径；不得仅凭前端结果通过验证。
 
 ## 4. 许可证与复用边界
 
@@ -63,7 +63,7 @@
 
 本表只确认上述仓库的主许可证文件，不构成法律意见，也不覆盖传递依赖、素材、商标或各文件可能存在的单独版权声明。引入任何依赖前，应检查其当前版本、维护状态、传递依赖与许可证。
 
-## 5. 对回音的研究建议（待阶段二确认）
+## 5. 对惠音的研究建议（待阶段二确认）
 
 1. **以私密会话而非公开帖子为核心。** SQLite 应记录会话及其往返消息；留言编号用于定位记录，12 位查询凭证负责证明访问权。后台只保存 Argon2id 哈希，比较过程需常量时间；响应应避免泄露编号存在与否。
 2. **通知不应成为数据写入的前置条件。** 先持久化访客提交，再发送 Telegram 通知；通知失败应可观测并有后续补偿路径，但不能导致已提交内容丢失。Telegram update 需经 Secret Token 校验，并将管理员身份白名单作为独立授权检查。

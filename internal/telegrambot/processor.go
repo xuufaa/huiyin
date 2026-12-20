@@ -113,7 +113,7 @@ func (p *Processor) HandleUpdate(ctx context.Context, update notify.TelegramUpda
 			return err
 		}
 		p.sendAdminMessage(ctx, message.Chat.ID, 0,
-			"回复回音的留言通知即可关联会话并回复访客。使用 /show 查看最近消息，或回复通知并发送 /status pending|in_progress|completed|archived 更改状态。")
+			"回复惠音的留言通知即可关联会话并回复访客。使用 /show 查看最近消息，或回复通知并发送 /status pending|in_progress|completed|archived 更改状态。")
 		return nil
 	}
 	if message.ReplyToMessage == nil || message.ReplyToMessage.MessageID <= 0 {
@@ -207,7 +207,7 @@ func formatConversation(conversation store.Conversation) string {
 	if conversation.ReplyRequested {
 		replyRequested = "是"
 	}
-	fmt.Fprintf(&builder, "回音会话 %s\n标题：%s\n状态：%s\n频道：%s\n需要回复：%s\n",
+	fmt.Fprintf(&builder, "惠音会话 %s\n标题：%s\n状态：%s\n频道：%s\n需要回复：%s\n",
 		safeTelegramText(conversation.ID), safeTelegramText(conversation.Title), status,
 		safeTelegramText(conversation.ChannelID), replyRequested)
 	if conversation.Email != "" {

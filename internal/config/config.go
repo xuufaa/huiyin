@@ -59,7 +59,7 @@ func Load() (Config, error) {
 	cfg := Config{
 		ListenAddr:            env("HUIYIN_ADDR", "127.0.0.1:8080"),
 		DatabasePath:          env("HUIYIN_DB_PATH", "data/huiyin.db"),
-		BrandName:             env("HUIYIN_BRAND", "回音"),
+		BrandName:             normalizeBrandName(env("HUIYIN_BRAND", "惠音")),
 		TurnstileSiteKey:      strings.TrimSpace(os.Getenv("TURNSTILE_SITE_KEY")),
 		TurnstileSecret:       turnstileSecret,
 		TurnstileHostname:     strings.TrimSpace(os.Getenv("TURNSTILE_HOSTNAME")),
@@ -189,6 +189,13 @@ func env(key, fallback string) string {
 		return value
 	}
 	return fallback
+}
+
+func normalizeBrandName(value string) string {
+	if value == "回音" {
+		return "惠音"
+	}
+	return value
 }
 
 func boolEnv(key string, fallback bool) (bool, error) {

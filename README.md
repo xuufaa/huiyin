@@ -1,8 +1,8 @@
-# 回音（Huiyin）
+# 惠音（Huiyin）
 
-回音是一个 Go + SQLite 的私密双向私信/留言Message与轻量咨询/售后系统。当前仓库处于阶段七 MVP：包含访客初次提交、凭证一次性展示、私密查询与续聊、SQLite 持久化、Turnstile 服务端校验、Telegram 管理员回复/状态管理，以及只读 CSV/JSON 导出。凭证可通过浏览器打印或另存为 PDF；提供 systemd 服务模板、GitHub Actions Linux 发布流程和交互式安装脚本。永久删除与数据留存规则尚未实现或确认。
+惠音（Huiyin）是一个 Go + SQLite 的私密双向留言与轻量咨询/售后系统。当前仓库处于阶段七 MVP：包含访客初次提交、凭证一次性展示、私密查询与续聊、SQLite 持久化、Turnstile 服务端校验、Telegram 管理员回复/状态管理，以及只读 CSV/JSON 导出。凭证可通过浏览器打印或另存为 PDF；提供 systemd 服务模板、GitHub Actions Linux 发布流程和交互式安装脚本。永久删除与数据留存规则尚未实现或确认。
 
-访客页面支持简体中文、繁体中文和英语，可通过页面顶部的语言选择器切换；选择会保存在当前浏览器中。可选网页管理员后台位于 `/admin/`，提供留言搜索、状态筛选、会话查看、回复以及 CSV/JSON 导出。后台使用独立密码，不复用 Telegram 凭据；回复保存到 SQLite，访客下次凭编号与查询凭证查看。若没有 SMTP，不会主动邮件通知访客。
+项目中文名为“惠音”，英文名为 Huiyin。访客页面支持简体中文、繁体中文和英语，可通过页面顶部的语言选择器切换；选择会保存在当前浏览器中，页脚提供项目托管链接。可选网页管理员后台位于 `/admin/`，提供留言搜索、状态筛选、会话查看、回复以及 CSV/JSON 导出。后台使用独立密码，不复用 Telegram 凭据；回复保存到 SQLite，访客下次凭编号与查询凭证查看。若没有 SMTP，不会主动邮件通知访客。
 
 ## 开发运行
 
@@ -26,7 +26,7 @@ go run ./cmd/huiyin serve
 |---|---|---|
 | `HUIYIN_ADDR` | `127.0.0.1:8080` | HTTP 监听地址 |
 | `HUIYIN_DB_PATH` | `data/huiyin.db` | SQLite 数据文件 |
-| `HUIYIN_BRAND` | `回音` | 页面品牌名称 |
+| `HUIYIN_BRAND` | `惠音` | 页面品牌名称 |
 | `HUIYIN_CHANNELS` | `default=默认` | 频道列表，逗号分隔的 `id=显示名`，例如 `default=咨询,support=售后` |
 | `TRUSTED_PROXY_CIDRS` | 空 | 可信反向代理 CIDR，逗号分隔 |
 | `SUBMISSION_RATE_LIMIT` | `5` | 每 IP 在限频窗口内允许的提交尝试数 |
@@ -105,7 +105,7 @@ go run ./cmd/huiyin serve
 
 - 查询凭证为 12 位 CSPRNG 随机字符串，排除易混淆字符；SQLite 仅保存 Argon2id 哈希。明文只出现在一次成功提交响应中，不进入 Telegram 通知。
 - 网页管理员后台使用独立 Argon2id 密码哈希、短期内存会话、Secure/HttpOnly/SameSite Strict Cookie、同源校验和登录限频。管理员可搜索、查看、回复、修改状态及导出；归档留言不可回复。导出文件包含留言个人数据，应按敏感数据保护。
-- 成功提交后可用浏览器打印对话框打印或保存凭证卡片为 PDF；PDF 在当前设备生成，回音服务不上传或托管 PDF 文件，也不提供凭证恢复。
+- 成功提交后可用浏览器打印对话框打印或保存凭证卡片为 PDF；PDF 在当前设备生成，惠音服务不上传或托管 PDF 文件，也不提供凭证恢复。
 - CSV/JSON 导出包含会话消息与可选邮箱等个人数据，但排除查询凭证哈希；CSV 使用公式注入缓解，导出文件以 `0600` 新建且不覆盖。
 - 访客查询和续聊都必须同时提供留言编号与完整凭证；凭证不放入 URL，不写入浏览器持久存储。不存在的编号与错误凭证返回相同响应，并共享 Argon2id 假哈希路径；会话读取与续聊均受 SQLite 持久化的 IP + 编号限频保护。
 - 访客提交必须通过 Cloudflare Siteverify 服务端校验；缺少密钥、Siteverify 失败或 token 无效时不会保存会话。
@@ -115,8 +115,8 @@ go run ./cmd/huiyin serve
 
 ## Telegram 管理
 
-- 管理员在 Bot 私聊中回复回音的留言通知即可将回复写入会话；访客下次用凭证查询时可看到。
-- 回复回音消息并发送 `/show` 可查看最近最多 25 条消息；回复并发送 `/status pending`、`/status in_progress`、`/status completed` 或 `/status archived` 可更新状态。
+- 管理员在 Bot 私聊中回复惠音的留言通知即可将回复写入会话；访客下次用凭证查询时可看到。
+- 回复惠音消息并发送 `/show` 可查看最近最多 25 条消息；回复并发送 `/status pending`、`/status in_progress`、`/status completed` 或 `/status archived` 可更新状态。
 - 已归档会话仍可查询，但访客不能继续留言；访客向“已完结”会话追加留言时状态自动重开为待处理，管理员回复未归档会话时状态转为处理中。
 - 当前没有永久删除操作；软删除/永久删除策略与数据保留期限尚待确认。
 

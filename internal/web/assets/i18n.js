@@ -3,6 +3,7 @@
 (() => {
   const messages = {
     "zh-CN": {
+      brandName: "惠音",
       languageLabel: "语言",
       pageTitle: "私密留言",
       introTitle: "给我们留一封私密留言",
@@ -32,6 +33,7 @@
       followupLabel: "继续留言",
       sendMessageButton: "发送留言",
       footerNote: "本服务使用 Cloudflare Turnstile 防止滥用。访问本网站即表示留言内容将由本站保存并由管理员处理。",
+      hostedBy: "托管于惠音",
       statusPending: "待处理",
       statusInProgress: "处理中",
       statusCompleted: "已完结",
@@ -66,6 +68,7 @@
       printUnsupported: "当前浏览器不支持打印，请使用复制按钮保存留言编号和查询凭证。"
     },
     "zh-TW": {
+      brandName: "惠音",
       languageLabel: "語言",
       pageTitle: "私密留言",
       introTitle: "給我們留一封私密留言",
@@ -95,6 +98,7 @@
       followupLabel: "繼續留言",
       sendMessageButton: "傳送留言",
       footerNote: "本服務使用 Cloudflare Turnstile 防止濫用。造訪本網站即表示留言內容將由本站保存並由管理員處理。",
+      hostedBy: "託管於惠音",
       statusPending: "待處理",
       statusInProgress: "處理中",
       statusCompleted: "已完成",
@@ -129,6 +133,7 @@
       printUnsupported: "目前瀏覽器不支援列印，請使用複製按鈕保存留言編號和查詢憑證。"
     },
     en: {
+      brandName: "Huiyin",
       languageLabel: "Language",
       pageTitle: "Private message",
       introTitle: "Send us a private message",
@@ -158,6 +163,7 @@
       followupLabel: "Your message",
       sendMessageButton: "Send message",
       footerNote: "This service uses Cloudflare Turnstile to prevent abuse. By using this site, you agree that your message will be stored here and handled by the site administrator.",
+      hostedBy: "Hosted by Huiyin",
       statusPending: "Pending",
       statusInProgress: "In progress",
       statusCompleted: "Completed",
@@ -219,7 +225,10 @@
   function setLanguage(nextLanguage) {
     language = hasLanguage(nextLanguage) ? nextLanguage : "zh-CN";
     document.documentElement.lang = language;
-    document.title = `${document.querySelector(".intro .eyebrow").textContent} · ${t("pageTitle")}`;
+    const brandName = language === "en"
+      ? t("brandName")
+      : document.documentElement.dataset.brandName || t("brandName");
+    document.title = `${brandName} · ${t("pageTitle")}`;
     document.querySelectorAll("[data-i18n]").forEach((element) => {
       element.textContent = t(element.dataset.i18n);
     });
