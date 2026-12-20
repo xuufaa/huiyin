@@ -11,7 +11,7 @@ readonly CONFIG_PATH="/etc/huiyin/huiyin.env"
 readonly CREDENTIAL_DIR="/etc/huiyin/credentials"
 readonly DATABASE_PATH="/var/lib/huiyin/huiyin.db"
 
-VERSION="latest"
+RELEASE_VERSION="latest"
 
 fail() {
   printf 'Huiyin installer: %s\n' "$*" >&2
@@ -31,7 +31,7 @@ while (($# > 0)); do
   case "$1" in
     --version)
       (($# >= 2)) || fail "--version requires a release tag such as v1.2.3"
-      VERSION="$2"
+      RELEASE_VERSION="$2"
       shift 2
       ;;
     --help|-h)
@@ -44,7 +44,7 @@ while (($# > 0)); do
   esac
 done
 
-if [[ "$VERSION" != "latest" && ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+if [[ "$RELEASE_VERSION" != "latest" && ! "$RELEASE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   fail "invalid version tag; expected vMAJOR.MINOR.PATCH"
 fi
 
@@ -72,10 +72,10 @@ done
 [[ -x /usr/sbin/nologin ]] || [[ -x /sbin/nologin ]] || fail "cannot find nologin shell"
 
 asset="huiyin_linux_${ARCH}.tar.gz"
-if [[ "$VERSION" == "latest" ]]; then
+if [[ "$RELEASE_VERSION" == "latest" ]]; then
   release_url="https://github.com/${REPOSITORY}/releases/latest/download"
 else
-  release_url="https://github.com/${REPOSITORY}/releases/download/${VERSION}"
+  release_url="https://github.com/${REPOSITORY}/releases/download/${RELEASE_VERSION}"
 fi
 temp_dir="$(mktemp -d)"
 trap 'rm -rf -- "$temp_dir"' EXIT
@@ -264,7 +264,7 @@ fi
 systemctl is-active --quiet "$SERVICE_NAME" || fail "service is not active; inspect journalctl -u huiyin"
 
 binary_version="$("$BINARY_PATH" version)"
-printf 'Huiyin is installed and active (%s; %s, linux/%s).\n' "$VERSION" "$binary_version" "$ARCH"
+printf 'Huiyin is installed and active (%s; %s, linux/%s).\n' "$RELEASE_VERSION" "$binary_version" "$ARCH"
 printf 'Configuration: %s\n' "$CONFIG_PATH"
 printf 'Database: %s\n' "$DATABASE_PATH"
 printf 'Check logs with: journalctl -u huiyin -n 100 --no-pager\n'
