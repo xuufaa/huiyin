@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Verify release tag
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+      - name: Test
+        run: go test ./...
+      - name: Race test
+        run: go test -race ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Check installer shell syntax
+        run: bash -n scripts/install.sh
+
+  build:
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        goarch: [amd64, arm64]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build Linux release archive
+        env:
+          GOARCH: ${{ matrix.goarch }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          package_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$package_dir"' EXIT
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" go build \
+            -buildvcs=false -trimpath \
+            -ldflags="-s -w -X main.version=${VERSION}" \
+            -o "${package_dir}/huiyin" ./cmd/huiyin
+          cp deploy/systemd/huiyin.service "${package_dir}/huiyin.service"
+          cp deploy/systemd/huiyin.env.example "${package_dir}/huiyin.env.example"
+          tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+            -cf - -C "$package_dir" huiyin huiyin.service huiyin.env.example |
+            gzip -n > "dist/huiyin_linux_${GOARCH}.tar.gz"
+      - name: Upload release archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: huiyin-linux-${{ matrix.goarch }}
+          path: dist/huiyin_linux_${{ matrix.goarch }}.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Download Linux release archives
+        uses: actions/download-artifact@v4
+        with:
+          pattern: huiyin-linux-*
+          path: release-assets
+          merge-multiple: true
+      - name: Prepare release assets
+        run: |
+          set -euo pipefail
+          cp scripts/install.sh release-assets/huiyin-install.sh
+          chmod 0755 release-assets/huiyin-install.sh
+          cd release-assets
+          sha256sum huiyin_linux_amd64.tar.gz huiyin_linux_arm64.tar.gz huiyin-install.sh > SHA256SUMS
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cd release-assets
+          gh release create "$VERSION" \
+            huiyin_linux_amd64.tar.gz \
+            huiyin_linux_arm64.tar.gz \
+            huiyin-install.sh \
+            SHA256SUMS \
+            --title "Huiyin ${VERSION}" \
+            --generate-notes \
+            --verify-tag

@@ -1,0 +1,44 @@
+[Unit]
+Description=Huiyin private guestbook
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=huiyin
+Group=huiyin
+WorkingDirectory=/opt/huiyin
+StateDirectory=huiyin
+StateDirectoryMode=0750
+UMask=0077
+Environment=HUIYIN_ADDR=127.0.0.1:8080
+Environment=HUIYIN_DB_PATH=/var/lib/huiyin/huiyin.db
+EnvironmentFile=-/etc/huiyin/huiyin.env
+LoadCredential=turnstile-secret:/etc/huiyin/credentials/turnstile-secret
+LoadCredential=telegram-token:/etc/huiyin/credentials/telegram-token
+LoadCredential=telegram-webhook-secret:/etc/huiyin/credentials/telegram-webhook-secret
+Environment=TURNSTILE_SECRET_KEY_FILE=%d/turnstile-secret
+Environment=TELEGRAM_BOT_TOKEN_FILE=%d/telegram-token
+Environment=TELEGRAM_WEBHOOK_SECRET_FILE=%d/telegram-webhook-secret
+ExecStart=/usr/local/bin/huiyin serve
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=20s
+LimitNOFILE=8192
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target
