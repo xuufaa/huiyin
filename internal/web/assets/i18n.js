@@ -223,9 +223,13 @@
     document.querySelectorAll("[data-i18n]").forEach((element) => {
       element.textContent = t(element.dataset.i18n);
     });
-    const picker = document.getElementById("language-select");
-    picker.value = language;
+    const picker = document.getElementById("language-switch");
     picker.setAttribute("aria-label", t("languageLabel"));
+    picker.querySelectorAll("button[data-lang]").forEach((button) => {
+      const active = button.dataset.lang === language;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
     try {
       localStorage.setItem("huiyin-language", language);
     } catch {
@@ -244,8 +248,10 @@
     return t(key);
   }
 
-  const picker = document.getElementById("language-select");
-  picker.addEventListener("change", () => setLanguage(picker.value));
+  const picker = document.getElementById("language-switch");
+  picker.querySelectorAll("button[data-lang]").forEach((button) => {
+    button.addEventListener("click", () => setLanguage(button.dataset.lang));
+  });
   let initialLanguage = "zh-CN";
   try {
     const savedLanguage = localStorage.getItem("huiyin-language");

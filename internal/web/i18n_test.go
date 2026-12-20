@@ -16,10 +16,13 @@ func TestVisitorPageIncludesThreeLanguageChoices(t *testing.T) {
 		t.Fatalf("visitor page status=%d body=%s", response.Code, response.Body.String())
 	}
 	for _, expected := range []string{
-		`id="language-select"`,
-		`value="zh-CN">简体中文`,
-		`value="zh-TW">繁體中文`,
-		`value="en">English`,
+		`id="language-switch"`,
+		`data-lang="zh-CN" class="active"`,
+		`data-lang="zh-TW"`,
+		`data-lang="en"`,
+		`简体</button>`,
+		`繁體</button>`,
+		`EN</button>`,
 		`/assets/i18n.js`,
 	} {
 		if !strings.Contains(response.Body.String(), expected) {
