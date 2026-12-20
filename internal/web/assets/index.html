@@ -7,41 +7,50 @@
     <title>{{.BrandName}} · 私密留言</title>
     <link rel="stylesheet" href="/assets/style.css">
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <script src="/assets/i18n.js" defer></script>
     <script src="/assets/app.js" defer></script>
   </head>
   <body>
     <main class="page">
+      <div class="language-picker">
+        <label for="language-select" data-i18n="languageLabel">语言</label>
+        <select id="language-select" aria-label="语言">
+          <option value="zh-CN">简体中文</option>
+          <option value="zh-TW">繁體中文</option>
+          <option value="en">English</option>
+        </select>
+      </div>
       <header class="intro">
         <p class="eyebrow">{{.BrandName}}</p>
-        <h1>给我们留一封私密留言</h1>
-        <p>提交后请保存留言编号和查询凭证。凭证只展示一次，遗失后无法通过编号找回。</p>
+        <h1 data-i18n="introTitle">给我们留一封私密留言</h1>
+        <p data-i18n="introDescription">提交后请保存留言编号和查询凭证。凭证只展示一次，遗失后无法通过编号找回。</p>
       </header>
 
       <form id="message-form" class="card">
         <label>
-          昵称
+          <span data-i18n="nicknameLabel">昵称</span>
           <input name="nickname" maxlength="80" autocomplete="nickname" required>
         </label>
         <label>
-          标题
+          <span data-i18n="titleLabel">标题</span>
           <input name="title" maxlength="120" required>
         </label>
         <label>
-          留言内容
+          <span data-i18n="messageLabel">留言内容</span>
           <textarea name="body" rows="7" maxlength="10000" required></textarea>
         </label>
         <label>
-          频道
+          <span data-i18n="channelLabel">频道</span>
           <select name="channel" required>
-            {{range .Channels}}<option value="{{.ID}}">{{.Label}}</option>{{end}}
+            {{range .Channels}}<option value="{{.ID}}"{{if eq .ID "default"}} data-i18n="defaultChannel"{{end}}>{{.Label}}</option>{{end}}
           </select>
         </label>
         <label class="check-row">
           <input name="replyRequested" type="checkbox">
-          我希望收到回复
+          <span data-i18n="replyRequestedLabel">我希望收到回复</span>
         </label>
         <label>
-          联系邮箱（选填）
+          <span data-i18n="emailLabel">联系邮箱（选填）</span>
           <input name="email" type="email" maxlength="254" autocomplete="email">
         </label>
 
@@ -54,50 +63,50 @@
           </div>
         </div>
         <p id="form-error" class="error" role="alert" hidden></p>
-        <button id="submit-button" type="submit">安全提交</button>
-        <p class="privacy-note">请勿在留言中填写银行卡、密码等高度敏感信息。留言不会公开展示，站点管理员可查看和处理。</p>
+        <button id="submit-button" type="submit" data-i18n="submitButton">安全提交</button>
+        <p class="privacy-note" data-i18n="privacyNote">请勿在留言中填写银行卡、密码等高度敏感信息。留言不会公开展示，站点管理员可查看和处理。</p>
       </form>
 
       <section id="credential-card" class="card credential-card" aria-live="polite" hidden>
-        <h2>留言已安全保存</h2>
-        <p>请立即保存以下信息。查询时需要同时输入留言编号和查询凭证。</p>
+        <h2 data-i18n="savedTitle">留言已安全保存</h2>
+        <p data-i18n="savedDescription">请立即保存以下信息。查询时需要同时输入留言编号和查询凭证。</p>
         <div class="credential-field">
-          <span>留言编号</span>
+          <span data-i18n="idLabel">留言编号</span>
           <code id="result-id"></code>
-          <button type="button" class="secondary copy-button" data-copy="result-id">复制编号</button>
+          <button type="button" class="secondary copy-button" data-copy="result-id" data-i18n="copyIDButton">复制编号</button>
         </div>
         <div class="credential-field">
-          <span>查询凭证</span>
+          <span data-i18n="credentialLabel">查询凭证</span>
           <code id="result-credential"></code>
-          <button type="button" class="secondary copy-button" data-copy="result-credential">复制凭证</button>
+          <button type="button" class="secondary copy-button" data-copy="result-credential" data-i18n="copyCredentialButton">复制凭证</button>
         </div>
-        <p class="warning">查询凭证只显示这一次。遗失后无法通过留言编号找回，系统也不会通过 Telegram 发送凭证。</p>
-        <p class="print-note">需要纸质或 PDF 副本时，可使用下方按钮，并在系统打印预览中选择“保存为 PDF”。凭证仅由当前浏览器打印，不会上传生成 PDF。</p>
-        <button id="print-credentials" type="button" class="secondary print-button">打印 / 保存为 PDF</button>
+        <p class="warning" data-i18n="credentialWarning">查询凭证只显示这一次。遗失后无法通过留言编号找回，系统也不会通过 Telegram 发送凭证。</p>
+        <p class="print-note" data-i18n="printNote">需要纸质或 PDF 副本时，可使用下方按钮，并在系统打印预览中选择“保存为 PDF”。凭证仅由当前浏览器打印，不会上传生成 PDF。</p>
+        <button id="print-credentials" type="button" class="secondary print-button" data-i18n="printButton">打印 / 保存为 PDF</button>
         <p id="copy-status" class="status" role="status" aria-live="polite"></p>
       </section>
 
       <section class="card lookup-card">
-        <h2>查询或继续留言</h2>
-        <p>输入提交后保存的留言编号和查询凭证。凭证不会保存在浏览器中。</p>
+        <h2 data-i18n="lookupTitle">查询或继续留言</h2>
+        <p data-i18n="lookupDescription">输入提交后保存的留言编号和查询凭证。凭证不会保存在浏览器中。</p>
         <form id="lookup-form">
           <label>
-            留言编号
+            <span data-i18n="idLabel">留言编号</span>
             <input id="lookup-id" name="id" maxlength="18" autocomplete="off" spellcheck="false" required>
           </label>
           <label>
-            查询凭证
+            <span data-i18n="credentialLabel">查询凭证</span>
             <input id="lookup-credential" name="credential" type="password" maxlength="12" autocomplete="off" spellcheck="false" required>
           </label>
           <p id="lookup-error" class="error" role="alert" hidden></p>
-          <button id="lookup-button" type="submit">安全查询</button>
+          <button id="lookup-button" type="submit" data-i18n="lookupButton">安全查询</button>
         </form>
       </section>
 
       <section id="conversation-card" class="card conversation-card" aria-live="polite" hidden>
         <header class="conversation-heading">
           <div>
-            <p class="eyebrow">私密会话</p>
+            <p class="eyebrow" data-i18n="conversationLabel">私密会话</p>
             <h2 id="conversation-title"></h2>
           </div>
           <span id="conversation-status" class="status-badge"></span>
@@ -106,16 +115,16 @@
         <div id="conversation-messages" class="conversation-messages"></div>
         <form id="reply-form" class="reply-form">
           <label>
-            继续留言
+            <span data-i18n="followupLabel">继续留言</span>
             <textarea id="reply-body" maxlength="10000" rows="5" required></textarea>
           </label>
           <p id="reply-error" class="error" role="alert" hidden></p>
-          <button id="reply-button" type="submit">发送留言</button>
+          <button id="reply-button" type="submit" data-i18n="sendMessageButton">发送留言</button>
         </form>
       </section>
 
       <footer>
-        <p>本服务使用 Cloudflare Turnstile 防止滥用。访问本网站即表示留言内容将由本站保存并由管理员处理。</p>
+        <p data-i18n="footerNote">本服务使用 Cloudflare Turnstile 防止滥用。访问本网站即表示留言内容将由本站保存并由管理员处理。</p>
       </footer>
     </main>
   </body>

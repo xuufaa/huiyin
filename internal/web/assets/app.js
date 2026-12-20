@@ -14,6 +14,8 @@ const replyForm = document.getElementById("reply-form");
 const replyButton = document.getElementById("reply-button");
 const replyError = document.getElementById("reply-error");
 const activeCredentials = { id: "", credential: "" };
+let currentConversation = null;
+const i18n = window.huiyinI18n;
 
 async function postJSON(path, payload) {
   const response = await fetch(path, {
@@ -25,27 +27,31 @@ async function postJSON(path, payload) {
   });
   const result = await response.json();
   if (!response.ok) {
-    throw new Error(result.message || "请求失败，请稍后重试。");
+    throw new Error(i18n.apiErrorMessage(result));
   }
   return result;
 }
 
 function showError(element, error, fallback) {
-  element.textContent = error instanceof Error ? error.message : fallback;
+  element.textContent = error instanceof Error ? error.message : i18n.t(fallback);
   element.hidden = false;
 }
 
 function renderConversation(conversation) {
+  currentConversation = conversation;
   const statuses = {
-    pending: "待处理",
-    in_progress: "处理中",
-    completed: "已完结",
-    archived: "已归档"
+    pending: "statusPending",
+    in_progress: "statusInProgress",
+    completed: "statusCompleted",
+    archived: "statusArchived"
   };
   document.getElementById("conversation-title").textContent = conversation.title;
-  document.getElementById("conversation-channel").textContent = `频道：${conversation.channel}`;
+  const channelLabel = conversation.channel === "default"
+    ? i18n.t("defaultChannel")
+    : conversation.channel;
+  document.getElementById("conversation-channel").textContent = `${i18n.t("channelPrefix")}${channelLabel}`;
   const status = document.getElementById("conversation-status");
-  status.textContent = statuses[conversation.status] || "未知状态";
+  status.textContent = i18n.t(statuses[conversation.status] || "statusUnknown");
   status.dataset.status = conversation.status;
 
   const messages = document.getElementById("conversation-messages");
@@ -57,11 +63,10 @@ function renderConversation(conversation) {
     const heading = document.createElement("div");
     heading.className = "message-heading";
     const sender = document.createElement("strong");
-    sender.textContent = message.sender === "admin" ? "管理员" : "我";
+    sender.textContent = message.sender === "admin" ? i18n.t("adminSender") : i18n.t("visitorSender");
     const time = document.createElement("time");
     time.dateTime = message.createdAt;
-    const parsedTime = new Date(message.createdAt);
-    time.textContent = Number.isNaN(parsedTime.getTime()) ? "" : parsedTime.toLocaleString("zh-CN");
+    time.textContent = i18n.formatDate(message.createdAt);
     heading.append(sender, time);
 
     const body = document.createElement("p");
@@ -74,9 +79,13 @@ function renderConversation(conversation) {
   document.getElementById("reply-body").disabled = archived;
   replyButton.disabled = archived;
   replyError.hidden = !archived;
-  replyError.textContent = archived ? "该留言已归档，无法继续发送消息。" : "";
+  replyError.textContent = archived ? i18n.t("archivedReply") : "";
   conversationCard.hidden = false;
 }
+
+document.addEventListener("huiyin-language-change", () => {
+  if (currentConversation) renderConversation(currentConversation);
+});
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -84,13 +93,13 @@ form.addEventListener("submit", async (event) => {
   formError.textContent = "";
 
   if (!window.turnstile) {
-    formError.textContent = "人机验证组件暂时不可用，请刷新页面后重试。";
+    formError.textContent = i18n.t("turnstileUnavailable");
     formError.hidden = false;
     return;
   }
   const token = window.turnstile.getResponse();
   if (!token) {
-    formError.textContent = "请先完成人机验证。";
+    formError.textContent = i18n.t("completeTurnstile");
     formError.hidden = false;
     return;
   }
@@ -107,7 +116,7 @@ form.addEventListener("submit", async (event) => {
   };
 
   submitButton.disabled = true;
-  submitButton.textContent = "正在安全提交…";
+  submitButton.textContent = i18n.t("submitInProgress");
   try {
     const response = await fetch("/api/v1/conversations", {
       method: "POST",
@@ -118,7 +127,7 @@ form.addEventListener("submit", async (event) => {
     });
     const result = await response.json();
     if (!response.ok) {
-      throw new Error(result.message || "提交失败，请稍后重试。");
+      throw new Error(i18n.apiErrorMessage(result, "submitFailed"));
     }
 
     document.getElementById("result-id").textContent = result.id;
@@ -127,14 +136,14 @@ form.addEventListener("submit", async (event) => {
     form.hidden = true;
     window.scrollTo({ top: credentialCard.offsetTop, behavior: "smooth" });
   } catch (error) {
-    formError.textContent = error instanceof Error ? error.message : "提交失败，请稍后重试。";
+    formError.textContent = error instanceof Error ? error.message : i18n.t("submitFailed");
     formError.hidden = false;
     if (window.turnstile) {
       window.turnstile.reset();
     }
   } finally {
     submitButton.disabled = false;
-    submitButton.textContent = "安全提交";
+    submitButton.textContent = i18n.t("submitButton");
   }
 });
 
@@ -152,7 +161,7 @@ lookupForm.addEventListener("submit", async (event) => {
   };
 
   lookupButton.disabled = true;
-  lookupButton.textContent = "正在安全查询…";
+  lookupButton.textContent = i18n.t("lookupInProgress");
   try {
     const conversation = await postJSON("/api/v1/conversations/lookup", credentials);
     activeCredentials.id = credentials.id;
@@ -161,10 +170,10 @@ lookupForm.addEventListener("submit", async (event) => {
     renderConversation(conversation);
     conversationCard.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
-    showError(lookupError, error, "查询失败，请稍后重试。");
+    showError(lookupError, error, "lookupFailed");
   } finally {
     lookupButton.disabled = false;
-    lookupButton.textContent = "安全查询";
+    lookupButton.textContent = i18n.t("lookupButton");
   }
 });
 
@@ -173,7 +182,7 @@ replyForm.addEventListener("submit", async (event) => {
   replyError.hidden = true;
   const body = document.getElementById("reply-body").value.trim();
   replyButton.disabled = true;
-  replyButton.textContent = "正在发送…";
+  replyButton.textContent = i18n.t("replyInProgress");
   try {
     const conversation = await postJSON("/api/v1/conversations/messages", {
       ...activeCredentials,
@@ -182,10 +191,10 @@ replyForm.addEventListener("submit", async (event) => {
     document.getElementById("reply-body").value = "";
     renderConversation(conversation);
   } catch (error) {
-    showError(replyError, error, "发送失败，请稍后重试。");
+    showError(replyError, error, "replyFailed");
   } finally {
     replyButton.disabled = document.getElementById("conversation-status").dataset.status === "archived";
-    replyButton.textContent = "发送留言";
+    replyButton.textContent = i18n.t("sendMessageButton");
   }
 });
 
@@ -194,16 +203,16 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
     const target = document.getElementById(button.dataset.copy);
     try {
       await navigator.clipboard.writeText(target.textContent);
-      copyStatus.textContent = "已复制。请妥善保存，不要分享查询凭证。";
+      copyStatus.textContent = i18n.t("copied");
     } catch {
-      copyStatus.textContent = "无法自动复制，请长按并手动复制。";
+      copyStatus.textContent = i18n.t("copyFailed");
     }
   });
 });
 
 printCredentialsButton.addEventListener("click", () => {
   if (typeof window.print !== "function") {
-    copyStatus.textContent = "当前浏览器不支持打印，请使用复制按钮保存留言编号和查询凭证。";
+    copyStatus.textContent = i18n.t("printUnsupported");
     return;
   }
   window.print();
