@@ -363,6 +363,7 @@ func TestArchivedConversationIsReadOnlyAndCredentialRateLimitScopesByID(t *testi
 	}); err != nil {
 		t.Fatal(err)
 	}
+
 	if _, err := database.db.ExecContext(ctx, "UPDATE conversations SET status = 'archived' WHERE id = ?", "M20261220-123456"); err != nil {
 		t.Fatal(err)
 	}
@@ -379,6 +380,59 @@ func TestArchivedConversationIsReadOnlyAndCredentialRateLimitScopesByID(t *testi
 	}
 	if retry, err := database.AllowCredentialAttempt(ctx, "203.0.113.1", "M20261220-654321", key, now.Add(time.Second), 1, time.Minute); err != nil || retry != 0 {
 		t.Fatalf("different conversation attempt = %s, %v", retry, err)
+	}
+}
+
+func TestAdminConversationSearchReplyAndStatus(t *testing.T) {
+	database := openTestStore(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+	for _, submission := range []Submission{
+		{ID: "M20261220-ABCDEFGH", CredentialHash: "hash-a", ChannelID: "default", Nickname: "Alice", Title: "Need help", Body: "price is 100%", CreatedAt: now, Recipients: []int64{1234}},
+		{ID: "M20261220-JKLMNPQR", CredentialHash: "hash-b", ChannelID: "default", Nickname: "Bob", Title: "Other", Body: "unrelated", CreatedAt: now.Add(time.Second), Recipients: []int64{1234}},
+	} {
+		if err := database.CreateSubmission(ctx, submission); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	conversations, total, err := database.ListAdminConversations(ctx, "100%", "", 20, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 1 || len(conversations) != 1 || conversations[0].ID != "M20261220-ABCDEFGH" {
+		t.Fatalf("search result total=%d conversations=%#v", total, conversations)
+	}
+	conversations, total, err = database.ListAdminConversations(ctx, "", "pending", 1, 0)
+	if err != nil || total != 2 || len(conversations) != 1 {
+		t.Fatalf("paginated list total=%d length=%d err=%v", total, len(conversations), err)
+	}
+
+	if err := database.AddAdminWebReply(ctx, "M20261220-ABCDEFGH", " 已回复 ", now.Add(2*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	conversation, err := database.GetConversationThread(ctx, "M20261220-ABCDEFGH")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if conversation.Status != "in_progress" || len(conversation.Messages) != 2 ||
+		conversation.Messages[1].Sender != "admin" || conversation.Messages[1].Body != "已回复" {
+		t.Fatalf("unexpected web admin reply: %#v", conversation)
+	}
+	if err := database.SetAdminConversationStatus(ctx, conversation.ID, "completed", now.Add(3*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.SetAdminConversationStatus(ctx, "M20261220-ZZZZZZZZ", "completed", now); !errors.Is(err, ErrConversationNotFound) {
+		t.Fatalf("status update error=%v, want not found", err)
+	}
+	if err := database.SetAdminConversationStatus(ctx, conversation.ID, "invalid", now); err == nil {
+		t.Fatal("invalid status was accepted")
+	}
+	if err := database.SetAdminConversationStatus(ctx, conversation.ID, "archived", now.Add(4*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.AddAdminWebReply(ctx, conversation.ID, "too late", now.Add(5*time.Second)); !errors.Is(err, ErrConversationArchived) {
+		t.Fatalf("reply to archived conversation error=%v, want archived", err)
 	}
 }
 

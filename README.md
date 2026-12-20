@@ -2,6 +2,8 @@
 
 惠音是一个 Go + SQLite 的私密双向私信/留言Message与轻量咨询/售后系统。当前仓库处于阶段七 MVP：包含访客初次提交、凭证一次性展示、私密查询与续聊、SQLite 持久化、Turnstile 服务端校验、Telegram 管理员回复/状态管理，以及只读 CSV/JSON 导出。凭证可通过浏览器打印或另存为 PDF；提供 systemd 服务模板、GitHub Actions Linux 发布流程和交互式安装脚本。永久删除与数据留存规则尚未实现或确认。
 
+访客页面支持简体中文、繁体中文和英语，可通过页面顶部的语言选择器切换；选择会保存在当前浏览器中。可选网页管理员后台位于 `/admin/`，提供留言搜索、状态筛选、会话查看、回复以及 CSV/JSON 导出。后台使用独立密码，不复用 Telegram 凭据；回复保存到 SQLite，访客下次凭编号与查询凭证查看。若没有 SMTP，不会主动邮件通知访客。
+
 ## 开发运行
 
 需要 Go 1.26 或更新版本。首次使用需在 Cloudflare 配置 Turnstile，并创建 Telegram Bot；每位 Telegram 管理员需先主动打开 Bot 并发送 `/start`，Bot 才能向该管理员发送私聊通知。
@@ -34,9 +36,13 @@ go run ./cmd/huiyin serve
 
 本地开发时，秘密可通过对应环境变量提供；生产 systemd 服务应使用 `TURNSTILE_SECRET_KEY_FILE`、`TELEGRAM_BOT_TOKEN_FILE` 和 `TELEGRAM_WEBHOOK_SECRET_FILE` 指向 systemd credentials，不要在普通环境文件中存放秘密。
 
+网页后台由 `HUIYIN_ADMIN_PASSWORD_HASH` 启用；生产 systemd 部署应改用 `HUIYIN_ADMIN_PASSWORD_HASH_FILE` 指向 Argon2id 哈希凭据文件。首次运行安装器时可选择启用并设置独立密码，也可选择不启用。安装后通过 HTTPS 打开 `https://你的域名/admin/`；更新时保留已有密码哈希。后台密码可通过交互命令 `huiyin hash-admin-password` 生成哈希，命令会在终端隐藏输入并要求确认。网页后台的登录会话保存在内存中，服务重启后需要重新登录。
+
 限频默认值是本阶段的保守实现假设，需结合正式部署流量和防滥用策略复核。数据库以 WAL 模式运行；对运行中的数据库请使用下面的 `backup` 命令，不要只复制 `.db` 文件。
 
 Telegram 管理需要 `TELEGRAM_BOT_TOKEN` 和逗号分隔的 `TELEGRAM_ADMIN_IDS`。默认使用 Webhook：配置 `TELEGRAM_WEBHOOK_URL=https://你的域名/webhooks/telegram` 及至少 32 位随机 `TELEGRAM_WEBHOOK_SECRET`；服务启动时会向 Telegram 注册该 Webhook，URL 必须公网 HTTPS 可达。若部署环境无法接收 Webhook，可设 `TELEGRAM_POLLING=true` 使用长轮询；启动时会删除现有 Webhook 并保留待处理更新。Webhook 和长轮询只能选一种。
+
+安装器会在首次安装时交互询问是否启用网页管理员后台；该密码独立于 Telegram，并通过 Argon2id 哈希和 systemd credentials 保存。若选择不启用，后续更新不会反复询问；删除 `/etc/huiyin/credentials/web-admin-password-hash` 后再次运行安装器可重新设置。
 
 ### Linux systemd 部署
 
@@ -98,6 +104,7 @@ go run ./cmd/huiyin serve
 ## 当前安全边界
 
 - 查询凭证为 12 位 CSPRNG 随机字符串，排除易混淆字符；SQLite 仅保存 Argon2id 哈希。明文只出现在一次成功提交响应中，不进入 Telegram 通知。
+- 网页管理员后台使用独立 Argon2id 密码哈希、短期内存会话、Secure/HttpOnly/SameSite Strict Cookie、同源校验和登录限频。管理员可搜索、查看、回复、修改状态及导出；归档留言不可回复。导出文件包含留言个人数据，应按敏感数据保护。
 - 成功提交后可用浏览器打印对话框打印或保存凭证卡片为 PDF；PDF 在当前设备生成，回音服务不上传或托管 PDF 文件，也不提供凭证恢复。
 - CSV/JSON 导出包含会话消息与可选邮箱等个人数据，但排除查询凭证哈希；CSV 使用公式注入缓解，导出文件以 `0600` 新建且不覆盖。
 - 访客查询和续聊都必须同时提供留言编号与完整凭证；凭证不放入 URL，不写入浏览器持久存储。不存在的编号与错误凭证返回相同响应，并共享 Argon2id 假哈希路径；会话读取与续聊均受 SQLite 持久化的 IP + 编号限频保护。

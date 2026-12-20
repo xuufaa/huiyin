@@ -9,9 +9,10 @@ readonly SERVICE_PATH="/etc/systemd/system/huiyin.service"
 readonly CONFIG_DIR="/etc/huiyin"
 readonly CONFIG_PATH="/etc/huiyin/huiyin.env"
 readonly CREDENTIAL_DIR="/etc/huiyin/credentials"
+readonly ADMIN_PASSWORD_HASH_PATH="/etc/huiyin/credentials/web-admin-password-hash"
 readonly DATABASE_PATH="/var/lib/huiyin/huiyin.db"
 
-VERSION="latest"
+RELEASE_VERSION="latest"
 
 fail() {
   printf 'Huiyin installer: %s\n' "$*" >&2
@@ -31,7 +32,7 @@ while (($# > 0)); do
   case "$1" in
     --version)
       (($# >= 2)) || fail "--version requires a release tag such as v1.2.3"
-      VERSION="$2"
+      RELEASE_VERSION="$2"
       shift 2
       ;;
     --help|-h)
@@ -44,7 +45,7 @@ while (($# > 0)); do
   esac
 done
 
-if [[ "$VERSION" != "latest" && ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+if [[ "$RELEASE_VERSION" != "latest" && ! "$RELEASE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   fail "invalid version tag; expected vMAJOR.MINOR.PATCH"
 fi
 
@@ -72,10 +73,10 @@ done
 [[ -x /usr/sbin/nologin ]] || [[ -x /sbin/nologin ]] || fail "cannot find nologin shell"
 
 asset="huiyin_linux_${ARCH}.tar.gz"
-if [[ "$VERSION" == "latest" ]]; then
+if [[ "$RELEASE_VERSION" == "latest" ]]; then
   release_url="https://github.com/${REPOSITORY}/releases/latest/download"
 else
-  release_url="https://github.com/${REPOSITORY}/releases/download/${VERSION}"
+  release_url="https://github.com/${REPOSITORY}/releases/download/${RELEASE_VERSION}"
 fi
 temp_dir="$(mktemp -d)"
 trap 'rm -rf -- "$temp_dir"' EXIT
@@ -233,6 +234,39 @@ else
   unset turnstile_secret turnstile_secret_confirm telegram_token telegram_token_confirm webhook_secret
 fi
 
+admin_password_hash_configured=false
+if [[ -e "$ADMIN_PASSWORD_HASH_PATH" || -L "$ADMIN_PASSWORD_HASH_PATH" ]]; then
+  [[ -f "$ADMIN_PASSWORD_HASH_PATH" && ! -L "$ADMIN_PASSWORD_HASH_PATH" ]] ||
+    fail "web admin password hash path is not a regular file"
+  chown root:root "$ADMIN_PASSWORD_HASH_PATH"
+  chmod 0600 "$ADMIN_PASSWORD_HASH_PATH"
+  admin_password_hash_configured=true
+fi
+
+if [[ "$admin_password_hash_configured" == false ]]; then
+  read -r -p "Enable the web admin dashboard with a separate password? [Y/n] " enable_web_admin
+  enable_web_admin="${enable_web_admin:-y}"
+  case "$enable_web_admin" in
+    y|Y|yes|YES)
+      web_admin_hash="$("${temp_dir}/huiyin" hash-admin-password)" ||
+        fail "could not create the web admin password hash"
+      [[ "$web_admin_hash" == argon2id\$* ]] || fail "generated web admin password hash is invalid"
+      hash_temp="${temp_dir}/web-admin-password-hash"
+      printf '%s\n' "$web_admin_hash" > "$hash_temp"
+      install -o root -g root -m 0600 "$hash_temp" "$ADMIN_PASSWORD_HASH_PATH"
+      unset web_admin_hash
+      ;;
+    n|N|no|NO)
+      : > "$ADMIN_PASSWORD_HASH_PATH"
+      chown root:root "$ADMIN_PASSWORD_HASH_PATH"
+      chmod 0600 "$ADMIN_PASSWORD_HASH_PATH"
+      ;;
+    *)
+      fail "choose yes or no for the web admin dashboard"
+      ;;
+  esac
+fi
+
 if ! getent group huiyin >/dev/null 2>&1; then
   groupadd --system huiyin
 fi
@@ -264,7 +298,7 @@ fi
 systemctl is-active --quiet "$SERVICE_NAME" || fail "service is not active; inspect journalctl -u huiyin"
 
 binary_version="$("$BINARY_PATH" version)"
-printf 'Huiyin is installed and active (%s; %s, linux/%s).\n' "$VERSION" "$binary_version" "$ARCH"
+printf 'Huiyin is installed and active (%s; %s, linux/%s).\n' "$RELEASE_VERSION" "$binary_version" "$ARCH"
 printf 'Configuration: %s\n' "$CONFIG_PATH"
 printf 'Database: %s\n' "$DATABASE_PATH"
 printf 'Check logs with: journalctl -u huiyin -n 100 --no-pager\n'

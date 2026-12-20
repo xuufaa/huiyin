@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>回音 · 管理员登录</title>
+    <link rel="stylesheet" href="/assets/admin.css">
+    <script src="/assets/admin-login.js" defer></script>
+  </head>
+  <body>
+    <main class="login-shell">
+      <form id="login-form" class="panel login-panel">
+        <p class="eyebrow">回音管理</p>
+        <h1>管理员登录</h1>
+        <p class="muted">请使用部署时设置的独立管理员密码。</p>
+        <label for="password">管理员密码</label>
+        <input id="password" name="password" type="password" minlength="16" maxlength="1024"
+          autocomplete="current-password" required autofocus>
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <button id="login-button" type="submit">安全登录</button>
+      </form>
+    </main>
+  </body>
+</html>

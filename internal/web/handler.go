@@ -19,6 +19,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -39,6 +40,8 @@ type handler struct {
 	index      *template.Template
 	channelIDs map[string]struct{}
 	hashSlots  chan struct{}
+	sessionMu  sync.Mutex
+	sessions   map[[32]byte]time.Time
 }
 
 type submissionRequest struct {
@@ -88,10 +91,18 @@ func NewHandler(cfg config.Config, database *store.Store, verifier turnstile.Ver
 		index:      index,
 		channelIDs: channelIDs,
 		hashSlots:  make(chan struct{}, 2),
+		sessions:   make(map[[32]byte]time.Time),
 	}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", h.indexPage)
+	mux.HandleFunc("/admin", h.adminRoot)
+	mux.HandleFunc("/admin/", h.adminPage)
+	mux.HandleFunc("/admin/login", h.adminLogin)
+	mux.Handle("/admin/logout", h.requireAdmin(http.HandlerFunc(h.adminLogout)))
+	mux.Handle("/admin/api/conversations", h.requireAdmin(http.HandlerFunc(h.adminConversations)))
+	mux.Handle("/admin/api/conversations/", h.requireAdmin(http.HandlerFunc(h.adminConversation)))
+	mux.Handle("/admin/api/export", h.requireAdmin(http.HandlerFunc(h.adminExport)))
 	mux.HandleFunc("/api/v1/conversations", h.submit)
 	mux.HandleFunc("/api/v1/conversations/lookup", h.lookupConversation)
 	mux.HandleFunc("/api/v1/conversations/messages", h.appendVisitorMessage)

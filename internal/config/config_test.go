@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"github.com/xuufaa/huiyin/internal/security"
 )
 
 func TestParseChannelsAddsDefaultAndRejectsDuplicate(t *testing.T) {
@@ -93,10 +95,15 @@ func TestWebhookConfigValidationAndPollingFallback(t *testing.T) {
 
 func TestLoadReadsSecretsFromCredentialFiles(t *testing.T) {
 	directory := t.TempDir()
+	adminHash, err := security.HashAdminPassword("a-long-admin-password")
+	if err != nil {
+		t.Fatal(err)
+	}
 	secrets := map[string]string{
-		"TURNSTILE_SECRET_KEY":    "turnstile-secret",
-		"TELEGRAM_BOT_TOKEN":      "telegram-token",
-		"TELEGRAM_WEBHOOK_SECRET": "webhook-secret",
+		"TURNSTILE_SECRET_KEY":       "turnstile-secret",
+		"TELEGRAM_BOT_TOKEN":         "telegram-token",
+		"TELEGRAM_WEBHOOK_SECRET":    "webhook-secret",
+		"HUIYIN_ADMIN_PASSWORD_HASH": adminHash,
 	}
 	for key, value := range secrets {
 		path := filepath.Join(directory, key)
@@ -113,7 +120,8 @@ func TestLoadReadsSecretsFromCredentialFiles(t *testing.T) {
 	}
 	if cfg.TurnstileSecret != secrets["TURNSTILE_SECRET_KEY"] ||
 		cfg.TelegramBotToken != secrets["TELEGRAM_BOT_TOKEN"] ||
-		cfg.TelegramWebhookSecret != secrets["TELEGRAM_WEBHOOK_SECRET"] {
+		cfg.TelegramWebhookSecret != secrets["TELEGRAM_WEBHOOK_SECRET"] ||
+		cfg.AdminPasswordHash != adminHash {
 		t.Fatal("secret credential files were not loaded")
 	}
 }

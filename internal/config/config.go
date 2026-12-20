@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/xuufaa/huiyin/internal/security"
 )
 
 type Channel struct {
@@ -27,6 +29,7 @@ type Config struct {
 	TelegramWebhookSecret string
 	TelegramPolling       bool
 	TelegramAdminIDs      []int64
+	AdminPasswordHash     string
 	Channels              []Channel
 	TrustedProxyCIDRs     []netip.Prefix
 	SubmissionLimit       int
@@ -48,6 +51,10 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	adminPasswordHash, err := secretEnv("HUIYIN_ADMIN_PASSWORD_HASH")
+	if err != nil {
+		return Config{}, err
+	}
 
 	cfg := Config{
 		ListenAddr:            env("HUIYIN_ADDR", "127.0.0.1:8080"),
@@ -59,6 +66,7 @@ func Load() (Config, error) {
 		TelegramBotToken:      telegramBotToken,
 		TelegramWebhookURL:    strings.TrimSpace(os.Getenv("TELEGRAM_WEBHOOK_URL")),
 		TelegramWebhookSecret: telegramWebhookSecret,
+		AdminPasswordHash:     adminPasswordHash,
 		SubmissionLimit:       5,
 		SubmissionLimitWindow: 10 * time.Minute,
 		ConversationLimit:     20,
@@ -144,6 +152,11 @@ func (c Config) ValidateServe() error {
 	}
 	if len(c.TelegramAdminIDs) == 0 {
 		return fmt.Errorf("TELEGRAM_ADMIN_IDS must contain at least one user ID")
+	}
+	if c.AdminPasswordHash != "" {
+		if err := security.ValidateAdminPasswordHash(c.AdminPasswordHash); err != nil {
+			return fmt.Errorf("HUIYIN_ADMIN_PASSWORD_HASH is invalid: %w", err)
+		}
 	}
 	if len(c.Channels) == 0 {
 		return fmt.Errorf("at least one channel is required")
