@@ -1,6 +1,6 @@
 # 回音（Huiyin）
 
-回音是一个 Go + SQLite 的私密双向留言与轻量咨询/售后系统。当前仓库处于阶段七 MVP：包含访客初次提交、凭证一次性展示、私密查询与续聊、SQLite 持久化、Turnstile 服务端校验、Telegram 管理员回复/状态管理，以及只读 CSV/JSON 导出。凭证可通过浏览器打印或另存为 PDF；提供 systemd 服务模板、GitHub Actions Linux 发布流程和交互式安装脚本。永久删除与数据留存规则尚未实现或确认。
+回音是一个 Go + SQLite 的私密双向私信/留言Message与轻量咨询/售后系统。当前仓库处于阶段七 MVP：包含访客初次提交、凭证一次性展示、私密查询与续聊、SQLite 持久化、Turnstile 服务端校验、Telegram 管理员回复/状态管理，以及只读 CSV/JSON 导出。凭证可通过浏览器打印或另存为 PDF；提供 systemd 服务模板、GitHub Actions Linux 发布流程和交互式安装脚本。永久删除与数据留存规则尚未实现或确认。
 
 ## 开发运行
 
