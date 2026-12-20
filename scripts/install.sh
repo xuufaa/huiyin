@@ -9,6 +9,7 @@ readonly SERVICE_PATH="/etc/systemd/system/huiyin.service"
 readonly CONFIG_DIR="/etc/huiyin"
 readonly CONFIG_PATH="/etc/huiyin/huiyin.env"
 readonly CREDENTIAL_DIR="/etc/huiyin/credentials"
+readonly ADMIN_PASSWORD_HASH_PATH="/etc/huiyin/credentials/web-admin-password-hash"
 readonly DATABASE_PATH="/var/lib/huiyin/huiyin.db"
 
 RELEASE_VERSION="latest"
@@ -231,6 +232,39 @@ else
   chmod 0600 "${CREDENTIAL_DIR}/turnstile-secret" "${CREDENTIAL_DIR}/telegram-token" \
     "${CREDENTIAL_DIR}/telegram-webhook-secret"
   unset turnstile_secret turnstile_secret_confirm telegram_token telegram_token_confirm webhook_secret
+fi
+
+admin_password_hash_configured=false
+if [[ -e "$ADMIN_PASSWORD_HASH_PATH" || -L "$ADMIN_PASSWORD_HASH_PATH" ]]; then
+  [[ -f "$ADMIN_PASSWORD_HASH_PATH" && ! -L "$ADMIN_PASSWORD_HASH_PATH" ]] ||
+    fail "web admin password hash path is not a regular file"
+  chown root:root "$ADMIN_PASSWORD_HASH_PATH"
+  chmod 0600 "$ADMIN_PASSWORD_HASH_PATH"
+  admin_password_hash_configured=true
+fi
+
+if [[ "$admin_password_hash_configured" == false ]]; then
+  read -r -p "Enable the web admin dashboard with a separate password? [Y/n] " enable_web_admin
+  enable_web_admin="${enable_web_admin:-y}"
+  case "$enable_web_admin" in
+    y|Y|yes|YES)
+      web_admin_hash="$("${temp_dir}/huiyin" hash-admin-password)" ||
+        fail "could not create the web admin password hash"
+      [[ "$web_admin_hash" == argon2id\$* ]] || fail "generated web admin password hash is invalid"
+      hash_temp="${temp_dir}/web-admin-password-hash"
+      printf '%s\n' "$web_admin_hash" > "$hash_temp"
+      install -o root -g root -m 0600 "$hash_temp" "$ADMIN_PASSWORD_HASH_PATH"
+      unset web_admin_hash
+      ;;
+    n|N|no|NO)
+      : > "$ADMIN_PASSWORD_HASH_PATH"
+      chown root:root "$ADMIN_PASSWORD_HASH_PATH"
+      chmod 0600 "$ADMIN_PASSWORD_HASH_PATH"
+      ;;
+    *)
+      fail "choose yes or no for the web admin dashboard"
+      ;;
+  esac
 fi
 
 if ! getent group huiyin >/dev/null 2>&1; then

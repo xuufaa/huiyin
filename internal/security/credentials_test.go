@@ -69,3 +69,36 @@ func TestMissingConversationCredentialUsesDummyHash(t *testing.T) {
 		t.Fatalf("dummy credential verification = %t, %v; want false, nil", valid, err)
 	}
 }
+
+func TestAdminPasswordHashIsSaltedAndVerified(t *testing.T) {
+	password := "a-long-admin-password"
+	first, err := HashAdminPassword(password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := HashAdminPassword(password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first == second {
+		t.Fatal("admin password hashes should use independent salts")
+	}
+	if err := ValidateAdminPasswordHash(first); err != nil {
+		t.Fatalf("ValidateAdminPasswordHash() error = %v", err)
+	}
+	if ok, err := VerifyAdminPassword(first, password); err != nil || !ok {
+		t.Fatalf("VerifyAdminPassword(valid) = %t, %v; want true, nil", ok, err)
+	}
+	if ok, err := VerifyAdminPassword(first, "a-different-admin-password"); err != nil || ok {
+		t.Fatalf("VerifyAdminPassword(wrong) = %t, %v; want false, nil", ok, err)
+	}
+}
+
+func TestAdminPasswordRequiresMinimumLengthAndValidHash(t *testing.T) {
+	if _, err := HashAdminPassword("short-password"); err == nil {
+		t.Fatal("HashAdminPassword accepted a password shorter than 16 bytes")
+	}
+	if err := ValidateAdminPasswordHash("not-an-argon2-hash"); err == nil {
+		t.Fatal("ValidateAdminPasswordHash accepted an invalid hash")
+	}
+}

@@ -16,6 +16,7 @@
 | `TELEGRAM_WEBHOOK_URL` | 空 | Webhook 模式必需 | 公网 HTTPS Webhook 地址 |
 | `TELEGRAM_WEBHOOK_SECRET` | 空 | Webhook 模式必需 | 至少 32 字符随机密钥 |
 | `TELEGRAM_POLLING` | `false` | 否 | 启用长轮询；不能同时启用 Webhook |
+| `HUIYIN_ADMIN_PASSWORD_HASH` | 空 | 否 | 网页后台管理员密码的 Argon2id 哈希；为空时禁用后台 |
 | `TRUSTED_PROXY_CIDRS` | 空 | 否 | 可读取转发地址头的代理 CIDR |
 | `SUBMISSION_RATE_LIMIT` | `5` | 否 | 提交限频窗口内最大尝试次数 |
 | `SUBMISSION_RATE_WINDOW` | `10m` | 否 | 提交限频窗口 |
@@ -28,6 +29,7 @@
 TURNSTILE_SECRET_KEY_FILE=/run/credentials/huiyin/turnstile-secret
 TELEGRAM_BOT_TOKEN_FILE=/run/credentials/huiyin/telegram-token
 TELEGRAM_WEBHOOK_SECRET_FILE=/run/credentials/huiyin/telegram-webhook-secret
+HUIYIN_ADMIN_PASSWORD_HASH_FILE=/run/credentials/huiyin/web-admin-password-hash
 ```
 
-应用启动时会校验必需配置；配置缺失或数据库迁移失败时应退出，不提供降级管理员登录或关闭验证码。
+网页管理员密码使用 `huiyin hash-admin-password` 在交互终端中生成（至少 16 字节，输入不回显）。后台入口为 `/admin/`，服务端仅保存 Argon2id 哈希；未配置哈希时后台路由返回 404。生产 systemd 服务通过 `LoadCredential` 注入哈希文件。应用启动时会校验必需配置；配置缺失或数据库迁移失败时应退出，不提供降级管理员登录或关闭验证码。

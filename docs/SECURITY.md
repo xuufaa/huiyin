@@ -35,3 +35,12 @@
 ## 密钥存储
 
 本地开发可使用权限为 `0600` 的 `.env`。生产 systemd 部署使用 `LoadCredential` 和只读权限的凭据文件。定期轮换 Turnstile、Telegram 和 Webhook secret，并更新部署环境。
+
+## 网页管理员后台
+
+- 后台通过独立密码启用；密码至少 16 字节，使用交互式 `huiyin hash-admin-password` 命令输入和确认，服务端仅保存 Argon2id 哈希。
+- 登录尝试按客户端 IP 与后台哈希进行限频；Argon2id 验证并发有界。登录会话使用随机 token，服务端只在内存保存 token 的 SHA-256 摘要，最长 12 小时，重启服务后全部失效。
+- 会话 Cookie 设置 `Secure`、`HttpOnly`、`SameSite=Strict`，路径限制为 `/admin`；修改操作要求同源 `Origin`。
+- 所有管理 API 与页面响应禁止缓存。访客内容通过 `textContent` 呈现，不解释为 HTML；导出只允许已登录管理员访问。
+- 网页回复仅保存到 SQLite，不经 Telegram 转发，也不会自动邮件通知访客；访客可用原编号和查询凭证再次查看。归档会话不能回复。
+- CSV/JSON 导出可能包含邮箱和完整留言正文，需当作敏感个人数据保存与处置。系统不实现永久删除，导出和备份保留期仍由部署者管理。

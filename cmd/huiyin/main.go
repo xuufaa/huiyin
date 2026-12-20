@@ -34,7 +34,7 @@ func main() {
 
 func run() error {
 	if len(os.Args) < 2 {
-		return fmt.Errorf("usage: huiyin <serve|migrate|backup|export|version>")
+		return fmt.Errorf("usage: huiyin <serve|migrate|backup|export|hash-admin-password|version>")
 	}
 	switch os.Args[1] {
 	case "version":
@@ -46,10 +46,12 @@ func run() error {
 		return runBackup(os.Args[2:])
 	case "export":
 		return runExport(os.Args[2:])
+	case "hash-admin-password":
+		return runHashAdminPassword(os.Args[2:])
 	case "serve":
 		return runServe()
 	default:
-		return fmt.Errorf("unknown command %q; expected serve, migrate, backup, export, or version", os.Args[1])
+		return fmt.Errorf("unknown command %q; expected serve, migrate, backup, export, hash-admin-password, or version", os.Args[1])
 	}
 }
 

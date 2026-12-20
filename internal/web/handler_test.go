@@ -35,6 +35,7 @@ func testHandler(t *testing.T, verifier turnstile.Verifier, limit int) (http.Han
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if err := database.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}

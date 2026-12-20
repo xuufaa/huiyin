@@ -17,9 +17,11 @@ EnvironmentFile=-/etc/huiyin/huiyin.env
 LoadCredential=turnstile-secret:/etc/huiyin/credentials/turnstile-secret
 LoadCredential=telegram-token:/etc/huiyin/credentials/telegram-token
 LoadCredential=telegram-webhook-secret:/etc/huiyin/credentials/telegram-webhook-secret
+LoadCredential=web-admin-password-hash:/etc/huiyin/credentials/web-admin-password-hash
 Environment=TURNSTILE_SECRET_KEY_FILE=%d/turnstile-secret
 Environment=TELEGRAM_BOT_TOKEN_FILE=%d/telegram-token
 Environment=TELEGRAM_WEBHOOK_SECRET_FILE=%d/telegram-webhook-secret
+Environment=HUIYIN_ADMIN_PASSWORD_HASH_FILE=%d/web-admin-password-hash
 ExecStart=/usr/local/bin/huiyin serve
 Restart=on-failure
 RestartSec=5s

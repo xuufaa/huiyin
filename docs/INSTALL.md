@@ -45,7 +45,9 @@ sudo bash huiyin-install.sh
 sudo bash huiyin-install.sh --version v1.2.3
 ```
 
-安装器会校验 Linux 发布包的 SHA-256 清单、创建受限服务用户、安装二进制和 systemd 单元，并交互收集必要配置。首次安装必须在交互终端中进行。
+安装器会校验 Linux 发布包的 SHA-256 清单、创建受限服务用户、安装二进制和 systemd 单元，并交互收集必要配置。首次安装必须在交互终端中进行。安装过程中可选择启用网页管理员后台并设置独立密码（输入不回显，至少 16 字节）；哈希以 root-only 文件保存并通过 systemd credential 提供给服务。可在安装后访问 `https://你的域名/admin/`。
+
+若首次安装时禁用了后台，之后可删除 `/etc/huiyin/credentials/web-admin-password-hash` 并重新运行安装器来设置密码；后台登录会话保存在内存中，服务重启后需要重新登录。
 
 安装器不会自动配置 DNS、域名证书、Caddy/Nginx、防火墙、包管理器或数据轮换。部署完成后，可查看状态：
 
